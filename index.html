@@ -173,7 +173,14 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; 
 .hist { display: flex; flex-direction: column; gap: 8px; }
 .hist-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 14px; }
 .hist-item .t2 { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
-.hist-item .when { font-size: 12px; color: var(--muted); }
+.hist-item .when { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.hist-item .bdel { border: none; background: transparent; color: var(--muted); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+.hist-item .bdel svg { width: 15px; height: 15px; }
+.hist-item .confirm { padding-top: 8px; margin-top: 4px; }
+.bilanz { display: flex; flex-wrap: wrap; gap: 8px; }
+.bilanz .chip { cursor: default; }
+.bilanz .chip b { font-variant-numeric: tabular-nums; }
+.bilanz .w { color: var(--ok); } .bilanz .l { color: var(--danger); }
 .result { text-align: center; background: var(--fg); color: var(--bg); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
 .result .big { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.15; }
 .result .rdrink { font-size: 15px; }
@@ -306,7 +313,14 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
     <section class="view" id="v-battle" hidden>
       <div id="battleResult"></div>
       <div id="battleBox"></div>
-      <div class="sec-head"><h2>Letzte Battles</h2><span class="hint">Für alle in der Gruppe sichtbar</span></div>
+      <div class="sec-head"><h2>Battle-Historie</h2><span class="hint">Für alle in der Gruppe sichtbar</span></div>
+      <div class="seg" id="battlePeriodSeg" role="group" aria-label="Zeitraum">
+        <button data-bp="today" aria-pressed="true">Heute</button>
+        <button data-bp="week" aria-pressed="false">7 Tage</button>
+        <button data-bp="month" aria-pressed="false">30 Tage</button>
+        <button data-bp="all" aria-pressed="false">Gesamt</button>
+      </div>
+      <div class="bilanz" id="battleStats"></div>
       <div class="hist" id="battleHist"></div>
     </section>
 
@@ -596,6 +610,7 @@ const STAKES = ["1 Schluck", "2 Schlucke", "3 Schlucke", "Halbes Glas", "Ex", "1
 const SLOTS = 6, SPIN_MS = 4200, PENDING_MAX = 10 * 60000, PLAYING_MAX = 3 * 3600000;
 let battle = null, battles = [], currentView = "add";
 let bTarget = null, bStake = null, bAcceptStake = null, bWinnerPick = null;
+let bPeriod = "today", bDelConfirm = null;
 let spinUntil = {}, lastBattleKey = "", lastResultShown = null, challengeToasted = null, battlesLoaded = false;
 
 const isMe = (id) => !!id && personOf(id) === me();
@@ -704,14 +719,33 @@ function renderBattle(force) {
 
 function renderBattleHist() {
   const list = $("battleHist");
-  if (!battles.length) { list.innerHTML = `<div class="empty"><strong>Noch keine Battles</strong>Hier steht, wer gewonnen hat und wer trinken musste.</div>`; }
-  else list.innerHTML = battles.slice(0, 20).map((x) => {
-    const when = ago(x.endedAt);
-    if (x.result === "declined") return `<div class="hist-item"><span>${esc(nameOf(personOf(x.to)))} hat ${esc(nameOf(personOf(x.from)))} abgelehnt 🐔</span><span class="when">${esc(when)}</span></div>`;
-    if (x.result === "aborted") return `<div class="hist-item"><span>${esc(nameOf(personOf(x.from)))} vs. ${esc(nameOf(personOf(x.to)))}: abgebrochen</span><span class="when">${esc(when)}</span></div>`;
+  const from = periodStart(bPeriod);
+  const shown = battles.filter((x) => x.endedAt >= from);
+  const isAdmin = admin === uid;
+  const pl = { today: "heute", week: "in den letzten 7 Tagen", month: "in den letzten 30 Tagen", all: "bisher" }[bPeriod];
+
+  // Bilanz: Siege und Niederlagen pro Person
+  const score = {};
+  shown.filter((x) => x.result === "won").forEach((x) => {
+    const w = personOf(x.winner), l = personOf(x.loser);
+    (score[w] = score[w] || { w: 0, l: 0 }).w++;
+    (score[l] = score[l] || { w: 0, l: 0 }).l++;
+  });
+  const ranked = Object.entries(score).sort((a, b) => b[1].w - a[1].w || a[1].l - b[1].l);
+  $("battleStats").innerHTML = ranked.map(([id, s]) => `<span class="chip">${avatar(id)}${esc(nameOf(id))} <b class="w">${s.w}</b>:<b class="l">${s.l}</b></span>`).join("");
+
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>';
+  if (!shown.length) { list.innerHTML = `<div class="empty"><strong>Keine Battles</strong>${battles.length ? `Es gab ${esc(pl)} keine Battles.` : "Hier steht, wer gewonnen hat und wer trinken musste."}</div>`; }
+  else list.innerHTML = shown.slice(0, 150).map((x) => {
+    const when = bPeriod === "today" ? ago(x.endedAt) : new Date(x.endedAt).toLocaleDateString("de-DE", { day: "numeric", month: "short" }) + ", " + new Date(x.endedAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const del = isAdmin ? `<button class="bdel" data-bdel="${esc(x.id)}" aria-label="Battle löschen">${trash}</button>` : "";
+    const confirm = isAdmin && bDelConfirm === x.id ? `<div class="confirm"><span class="grow">Dieses Battle aus der Historie löschen?</span><button class="btn" data-bdel-cancel="1">Abbrechen</button><button class="btn red" data-bdel-do="${esc(x.id)}">Löschen</button></div>` : "";
     const g = GAMES.find((y) => y.id === x.game);
-    return `<div class="hist-item"><span>🏆 <b>${esc(nameOf(personOf(x.winner)))}</b> schlägt ${esc(nameOf(personOf(x.loser)))}</span><span class="when">${esc(when)}</span>
-      <span class="t2">${esc(nameOf(personOf(x.loser)))} trinkt ${esc(x.stake || "")}${g ? " · " + esc(g.name) : ""}</span></div>`;
+    let main, sub = "";
+    if (x.result === "declined") main = `${esc(nameOf(personOf(x.to)))} hat ${esc(nameOf(personOf(x.from)))} abgelehnt 🐔`;
+    else if (x.result === "aborted") main = `${esc(nameOf(personOf(x.from)))} vs. ${esc(nameOf(personOf(x.to)))}: abgebrochen`;
+    else { main = `🏆 <b>${esc(nameOf(personOf(x.winner)))}</b> schlägt ${esc(nameOf(personOf(x.loser)))}`; sub = `<span class="t2">${esc(nameOf(personOf(x.loser)))} trinkt ${esc(x.stake || "")}${g ? " · " + esc(g.name) : ""}</span>`; }
+    return `<div class="hist-item"><span>${main}</span><span class="when">${esc(when)}${del}</span>${sub}${confirm}</div>`;
   }).join("");
   // Großes Ergebnis oben, wenn das letzte Battle frisch ist
   const last = battles.find((x) => x.result === "won");
@@ -739,6 +773,19 @@ async function endBattle(result, extra) {
 $("v-battle").addEventListener("click", async (ev) => {
   const t = ev.target.closest("button"); if (!t || t.disabled) return;
   const b = battle;
+  if (t.dataset.bp) {
+    bPeriod = t.dataset.bp;
+    $("battlePeriodSeg").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === t)));
+    bDelConfirm = null; return renderBattleHist();
+  }
+  if (t.dataset.bdel) { bDelConfirm = t.dataset.bdel; return renderBattleHist(); }
+  if (t.dataset.bdelCancel) { bDelConfirm = null; return renderBattleHist(); }
+  if (t.dataset.bdelDo) {
+    const id = t.dataset.bdelDo; bDelConfirm = null;
+    try { await remove(ref(rtdb, `groups/${group}/battles/${id}`)); toast("Battle gelöscht"); }
+    catch (e) { console.error(e); setStatus("<strong>Löschen ging nicht.</strong> Sind die neuen Datenbank-Regeln veröffentlicht?"); }
+    return;
+  }
   if (t.dataset.target) { bTarget = t.dataset.target; return renderBattle(true); }
   if (t.dataset.stake) { bStake = t.dataset.stake; return renderBattle(true); }
   if (t.dataset.astake) { bAcceptStake = t.dataset.astake; return renderBattle(true); }
@@ -955,7 +1002,7 @@ async function enterGroup(isNewJoin) {
     if (!battle || !prev || prev.id !== battle.id) bWinnerPick = null;
     renderBattle();
   }, () => {}));
-  unsubs.push(onValue(query(ref(rtdb, `groups/${group}/battles`), orderByChild("endedAt"), limitToLast(30)), (snap) => {
+  unsubs.push(onValue(query(ref(rtdb, `groups/${group}/battles`), orderByChild("endedAt"), limitToLast(1000)), (snap) => {
     const l = []; snap.forEach((d) => { const v = d.val(); if (v && typeof v.endedAt === "number") l.push({ id: d.key, ...v }); });
     l.sort((a, b) => b.endedAt - a.endedAt);
     const newest = l[0];
@@ -963,7 +1010,7 @@ async function enterGroup(isNewJoin) {
     battles = l; battlesLoaded = true;
     renderBattle(true);
   }, () => {}));
-  unsubs.push(onValue(ref(rtdb, `groups/${group}/admin`), (snap) => { admin = typeof snap.val() === "string" ? snap.val() : null; renderMembers(); }, () => {}));
+  unsubs.push(onValue(ref(rtdb, `groups/${group}/admin`), (snap) => { admin = typeof snap.val() === "string" ? snap.val() : null; renderMembers(); renderBattle(true); }, () => {}));
   unsubs.push(onValue(ref(rtdb, `groups/${group}/banned`), (snap) => {
     const b = {}; snap.forEach((d) => { if (d.val() === true) b[d.key] = true; });
     banned = b;
