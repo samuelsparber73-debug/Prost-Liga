@@ -56,8 +56,10 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top
 .notice .grow { flex: 1; min-width: 0; }
 .notice .x { border: none; background: transparent; color: var(--muted); font-size: 18px; padding: 0 4px; }
 
-.today { background: var(--fg); color: var(--bg); border-radius: 20px; padding: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-@media (max-width: 420px) { .today { grid-template-columns: repeat(2, 1fr); row-gap: 12px; } }
+.today { background: var(--fg); color: var(--bg); border-radius: 20px; padding: 18px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 8px; }
+.today > div { grid-column: span 2; }
+.today > div.wide { grid-column: span 3; }
+.today > .cap { grid-column: 1 / -1; }
 .today .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
 .today .val { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.1; }
 .today .val small { font-size: 14px; font-weight: 600; opacity: 0.75; margin-left: 2px; }
@@ -74,6 +76,7 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; 
 .drink img { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; }
 .drink .n { font-weight: 600; font-size: 13.5px; line-height: 1.2; }
 .drink .s { font-size: 11.5px; color: var(--muted); }
+.drink .kc { font-size: 11px; font-weight: 600; color: var(--accent); }
 .drink.custom { border-style: dashed; background: transparent; }
 
 .form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -193,8 +196,9 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
       <div class="today" aria-label="Dein Abend">
         <div><div class="lbl">Getränke</div><div class="val num" id="tCount">0</div></div>
         <div><div class="lbl">Alkohol</div><div class="val num" id="tGrams">0<small>g</small></div></div>
-        <div><div class="lbl">Wasser</div><div class="val num" id="tWater">0</div></div>
-        <div><div class="lbl">Zigaretten</div><div class="val num" id="tCig">0</div></div>
+        <div><div class="lbl">Kalorien</div><div class="val num" id="tKcal">0<small>kcal</small></div></div>
+        <div class="wide"><div class="lbl">Wasser</div><div class="val num" id="tWater">0</div></div>
+        <div class="wide"><div class="lbl">Zigaretten</div><div class="val num" id="tCig">0</div></div>
         <div class="cap" id="tCap">Dein Abend · zählt ab 6:00 Uhr morgens</div>
       </div>
 
@@ -205,6 +209,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
         <label class="full" for="cName">Getränk<input id="cName" maxlength="40" placeholder="z. B. Weißbier" required></label>
         <label for="cMl">Menge (ml)<input id="cMl" type="number" inputmode="numeric" min="10" max="3000" value="500" required></label>
         <label for="cAbv">Alkohol (% vol)<input id="cAbv" type="number" inputmode="decimal" min="0" max="80" step="0.1" value="5" required></label>
+        <label class="full" for="cKcal">Kalorien (optional)<input id="cKcal" type="number" inputmode="numeric" min="0" max="3000" placeholder="leer = nur Alkohol schätzen"></label>
         <div class="row"><button type="button" class="btn" id="cCancel">Abbrechen</button><button type="submit" class="btn primary">Eintragen</button></div>
       </form>
 
@@ -215,7 +220,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
         <button class="btn primary" id="cigBtn">+1 Zigarette</button>
       </div>
 
-      <p class="foot">Alkohol in Gramm = ml × %vol × 0,8. Trinkt Wasser zwischendurch und fahrt nicht mehr selbst.</p>
+      <p class="foot">Alkohol in Gramm = ml × %vol × 0,8. Kalorien sind Richtwerte pro Glas. Trinkt Wasser zwischendurch und fahrt nicht mehr selbst.</p>
     </section>
 
     <section class="view" id="v-board" hidden>
@@ -229,6 +234,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
         <button data-m="count" aria-pressed="true">Getränke</button>
         <button data-m="grams" aria-pressed="false">Alkohol</button>
         <button data-m="liters" aria-pressed="false">Liter</button>
+        <button data-m="kcal" aria-pressed="false">Kalorien</button>
         <button data-m="water" aria-pressed="false">Wasser</button>
         <button data-m="cig" aria-pressed="false">Zigaretten</button>
       </div>
@@ -317,28 +323,29 @@ const GLASS = {
   water: '<svg viewBox="0 0 40 40"><path d="M12 8h16l-2 25H14z" fill="var(--water)" opacity=".25"/><path d="M12.9 15h14.2l-1.4 18H14.3z" fill="var(--water)"/></svg>',
 };
 const PRESETS = [
-  { k: "beer",   g: "beer",     n: "Bier",       ml: 500, abv: 5 },
-  { k: "beer33", g: "beer",     n: "Bier klein", ml: 330, abv: 5 },
-  { k: "radler", g: "beer",     n: "Radler",     ml: 500, abv: 2.5 },
-  { k: "wine",   g: "wine",     n: "Wein",       ml: 200, abv: 12 },
-  { k: "sekt",   g: "flute",    n: "Sekt",       ml: 100, abv: 11 },
-  { k: "spritz", g: "wine",     n: "Spritz",     ml: 200, abv: 8 },
-  { k: "gluehw", g: "mug",      n: "Glühwein",   ml: 200, abv: 10 },
-  { k: "apfelg", g: "mugApple", n: "Apfelglühmix", ml: 250, abv: 5, s: "0,25 l · mit Schuss" },
-  { k: "skiw",   g: "ski",      n: "Skiwasser",  ml: 250, abv: 4, s: "0,25 l · 4 % · Schuss" },
-  { k: "shot",   g: "shot",     n: "Shot",       ml: 20,  abv: 40 },
-  { k: "fmuh",   g: "shotMilk", n: "Flying Muh", ml: 20,  abv: 3.5, s: "2 cl · Jägermeister + Milch" },
-  { k: "fliag",  g: "shotEnergy", n: "Fliager",  ml: 40,  abv: 15,  s: "4 cl · Votan + Rox" },
-  { k: "flying", g: "longEnergy", n: "Flying",   ml: 120, abv: 5.8, s: "2 cl Jäger + 10 cl Rox" },
-  { k: "long",   g: "long",     n: "Longdrink",  ml: 300, abv: 5.3, s: "4 cl + Mische" },
-  { k: "cock",   g: "cocktail", n: "Cocktail",   ml: 250, abv: 12 },
-  { k: "water",  g: "water",    n: "Wasser",     ml: 500, abv: 0, s: "oder Softdrink" },
+  { k: "beer",   g: "beer",     n: "Bier",       ml: 500, abv: 5,   kcal: 215 },
+  { k: "beer33", g: "beer",     n: "Bier klein", ml: 330, abv: 5,   kcal: 140 },
+  { k: "radler", g: "beer",     n: "Radler",     ml: 500, abv: 2.5, kcal: 190 },
+  { k: "wine",   g: "wine",     n: "Wein",       ml: 200, abv: 12,  kcal: 165 },
+  { k: "sekt",   g: "flute",    n: "Sekt",       ml: 100, abv: 11,  kcal: 80 },
+  { k: "spritz", g: "wine",     n: "Spritz",     ml: 200, abv: 8,   kcal: 150 },
+  { k: "gluehw", g: "mug",      n: "Glühwein",   ml: 200, abv: 10,  kcal: 200 },
+  { k: "apfelg", g: "mugApple", n: "Apfelglühmix", ml: 250, abv: 5, kcal: 200, s: "mit Schuss" },
+  { k: "skiw",   g: "ski",      n: "Skiwasser",  ml: 250, abv: 4,   kcal: 150, s: "mit Schuss" },
+  { k: "shot",   g: "shot",     n: "Shot",       ml: 20,  abv: 40,  kcal: 45 },
+  { k: "fmuh",   g: "shotMilk", n: "Flying Muh", ml: 20,  abv: 3.5, kcal: 17,  s: "Jägermeister + Milch" },
+  { k: "fliag",  g: "longEnergy", n: "Fliager",  ml: 250, abv: 15,  kcal: 290, s: "Votan + Rox" },
+  { k: "flying", g: "shotEnergy", n: "Flying",   ml: 120, abv: 5.8, kcal: 95,  s: "Jägermeister + Rox" },
+  { k: "long",   g: "long",     n: "Longdrink",  ml: 300, abv: 5.3, kcal: 200, s: "4 cl + Mische" },
+  { k: "cock",   g: "cocktail", n: "Cocktail",   ml: 250, abv: 12,  kcal: 250 },
+  { k: "water",  g: "water",    n: "Wasser",     ml: 500, abv: 0,   kcal: 0, s: "oder Softdrink" },
 ];
 const glassFor = (e) => GLASS[(PRESETS.find((p) => p.k === e.k) || {}).g] || (e.abv === 0 ? GLASS.water : e.abv >= 20 ? GLASS.shot : e.abv >= 9 ? GLASS.wine : GLASS.beer);
 const fmtMl = (ml) => ml >= 100 ? (ml / 1000).toLocaleString("de-DE") + " l" : (ml / 10).toLocaleString("de-DE") + " cl";
 const fmtAbv = (a) => a.toLocaleString("de-DE") + " %";
 const grams = (e) => e.ml * (e.abv / 100) * 0.8;
 const isCig = (e) => e.k === "cig";
+const kcalOf = (e) => { if (isCig(e)) return 0; if (typeof e.kcal === "number") return e.kcal; const p = PRESETS.find((x) => x.k === e.k); return p ? p.kcal : Math.round(grams(e) * 7); };
 const isWater = (e) => e.abv === 0 && !isCig(e);
 const dayStart = (t) => { const d = new Date(t); if (d.getHours() < 6) d.setDate(d.getDate() - 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
 const periodStart = (p) => { const now = Date.now(); if (p === "today") return dayStart(now); if (p === "week") return now - 7 * 864e5; if (p === "month") return now - 30 * 864e5; return 0; };
@@ -365,7 +372,7 @@ async function groupIdFor(c) {
 
 // ---------- Anzeige ----------
 $("presets").innerHTML = PRESETS.map((p) => `
-  <button class="drink" data-k="${p.k}">${GLASS[p.g]}<span class="n">${esc(p.n)}</span><span class="s num">${p.s ? esc(p.s) : fmtMl(p.ml) + " · " + fmtAbv(p.abv)}</span></button>`).join("") +
+  <button class="drink" data-k="${p.k}">${GLASS[p.g]}<span class="n">${esc(p.n)}</span><span class="s num">${p.k === "water" ? esc(p.s) : fmtMl(p.ml) + " · " + fmtAbv(p.abv)}</span>${p.s && p.k !== "water" ? `<span class="s">${esc(p.s)}</span>` : ""}<span class="kc num">${p.kcal} kcal</span></button>`).join("") +
   `<button class="drink custom" id="customBtn"><svg viewBox="0 0 40 40"><path d="M20 10v20M10 20h20" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/></svg><span class="n">Eigenes</span><span class="s">Menge & % selbst</span></button>`;
 
 function setStatus(html) { const el = $("status"); if (!html) { el.hidden = true; return; } el.hidden = false; el.innerHTML = `<div class="grow">${html}</div>`; }
@@ -378,6 +385,7 @@ function renderToday() {
   $("tCount").textContent = alc.length;
   $("tGrams").innerHTML = Math.round(alc.reduce((s, e) => s + grams(e), 0)) + "<small>g</small>";
   $("tWater").textContent = es.filter(isWater).length;
+  $("tKcal").innerHTML = Math.round(es.reduce((s, e) => s + kcalOf(e), 0)).toLocaleString("de-DE") + "<small>kcal</small>";
   const cigs = es.filter(isCig);
   $("tCig").textContent = cigs.length;
   $("cigInfo").textContent = cigs.length ? `Heute ${cigs.length} · letzte ${ago(Math.max(...cigs.map((e) => e.at)))}` : "Heute noch keine";
@@ -393,7 +401,7 @@ function renderBoard() {
     const es = entries.filter((e) => e.uid === id && e.at >= from);
     const alc = es.filter((e) => e.abv > 0);
     const g = alc.reduce((s, e) => s + grams(e), 0);
-    const v = metric === "count" ? alc.length : metric === "grams" ? g : metric === "liters" ? alc.reduce((s, e) => s + e.ml, 0) / 1000 : metric === "cig" ? es.filter(isCig).length : es.filter(isWater).length;
+    const v = metric === "count" ? alc.length : metric === "grams" ? g : metric === "liters" ? alc.reduce((s, e) => s + e.ml, 0) / 1000 : metric === "cig" ? es.filter(isCig).length : metric === "kcal" ? es.reduce((s, e) => s + kcalOf(e), 0) : es.filter(isWater).length;
     return { id, v, n: alc.length, g };
   }).filter((r) => r.v > 0).sort((a, b) => b.v - a.v);
   const board = $("board");
@@ -404,7 +412,7 @@ function renderBoard() {
     return;
   }
   const max = rows[0].v;
-  const unit = { count: "", grams: "g", liters: "l", water: "", cig: "" }[metric];
+  const unit = { count: "", grams: "g", liters: "l", water: "", cig: "", kcal: "kcal" }[metric];
   const fmt = (v) => metric === "liters" ? v.toLocaleString("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : Math.round(v).toLocaleString("de-DE");
   const sub = (r) => metric === "count" ? `${Math.round(r.g)} g Alkohol` : metric === "water" ? "Gläser" : metric === "cig" ? "Zigaretten" : `${r.n} Getränke`;
   let pos = 0, prev = null;
@@ -427,7 +435,7 @@ function renderFeed(fresh) {
   for (const [d, es] of groups) {
     const label = d === today ? "Heute" : d === today - 864e5 ? "Gestern" : new Date(d).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     html += `<div class="day"><h3>${esc(label)}</h3>` + es.map((e) => `<div class="entry${fresh && fresh.has(e.id) ? " fresh" : ""}">${avatar(e.uid)}
-        <div class="txt"><div class="t1">${esc(nameOf(e.uid))} · ${esc(e.name || "Getränk")}</div><div class="t2 num">${isCig(e) ? "🚬" : `${fmtMl(e.ml)} · ${fmtAbv(e.abv)}${e.abv > 0 ? ` · ${Math.round(grams(e))} g` : ""}`}</div></div>
+        <div class="txt"><div class="t1">${esc(nameOf(e.uid))} · ${esc(e.name || "Getränk")}</div><div class="t2 num">${isCig(e) ? "🚬" : `${fmtMl(e.ml)} · ${fmtAbv(e.abv)}${e.abv > 0 ? ` · ${Math.round(grams(e))} g` : ""} · ${kcalOf(e)} kcal`}</div></div>
         <div class="tm num">${new Date(e.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</div>
         ${e.uid === uid ? `<button class="del" data-del="${esc(e.id)}" aria-label="Eintrag löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button>` : `<span class="spacer"></span>`}
       </div>`).join("") + `</div>`;
@@ -455,11 +463,13 @@ function writeError(e) {
   console.error(e);
   setStatus("<strong>Nicht gespeichert.</strong> " + (e && /permission/i.test(String(e.code || e.message)) ? "Die Datenbank hat den Eintrag abgelehnt." : "Prüf deine Verbindung und versuch es nochmal."));
 }
-function addEntry(name, k, ml, abv) {
+function addEntry(name, k, ml, abv, kcal) {
   if (!group || !uid) return;
   const r = push(ref(rtdb, `groups/${group}/entries`));
   // Offline? Der Eintrag wird gemerkt und gesendet, sobald wieder Netz da ist.
-  set(r, { uid, name, k, ml, abv, at: Date.now() }).catch(writeError);
+  const entry = { uid, name, k, ml, abv, at: Date.now() };
+  if (typeof kcal === "number" && kcal >= 0) entry.kcal = Math.round(kcal);
+  set(r, entry).catch(writeError);
   toast(k === "cig" ? "Zigarette gezählt" : `${name} eingetragen · Prost!`, r.key);
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
 }
@@ -470,13 +480,14 @@ function saveNick(n) { if (group && uid) set(ref(rtdb, `groups/${group}/members/
 $("presets").addEventListener("click", (ev) => {
   const b = ev.target.closest(".drink"); if (!b) return;
   if (b.id === "customBtn") { $("customForm").hidden = false; $("cName").focus(); return; }
-  const p = PRESETS.find((x) => x.k === b.dataset.k); if (p) addEntry(p.n, p.k, p.ml, p.abv);
+  const p = PRESETS.find((x) => x.k === b.dataset.k); if (p) addEntry(p.n, p.k, p.ml, p.abv, p.kcal);
 });
 $("customForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const n = $("cName").value.trim().slice(0, 40), ml = Math.round(+$("cMl").value), abv = Math.round(+$("cAbv").value * 10) / 10;
   if (!n || !(ml > 0 && ml <= 3000) || !(abv >= 0 && abv <= 80)) return;
-  addEntry(n, "custom", ml, abv); $("customForm").hidden = true; $("cName").value = "";
+  const kc = $("cKcal").value.trim() === "" ? Math.round(ml * (abv / 100) * 0.8 * 7) : Math.round(+$("cKcal").value);
+  addEntry(n, "custom", ml, abv, kc >= 0 && kc <= 3000 ? kc : undefined); $("customForm").hidden = true; $("cName").value = ""; $("cKcal").value = "";
 });
 $("cCancel").onclick = () => ($("customForm").hidden = true);
 $("cigBtn").onclick = () => addEntry("Zigarette", "cig", 1, 0);
