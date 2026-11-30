@@ -141,6 +141,47 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; 
 .btn.red { background: var(--danger); color: #fff; }
 .pick { display: flex; flex-direction: column; gap: 8px; }
 .pick button { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-align: left; font-weight: 600; }
+/* Battle */
+.battle-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.battle-card.hot { border-color: var(--wine); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wine) 18%, transparent); }
+.battle-card h3 { font-family: var(--display); font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.battle-card .lead { margin: 0; color: var(--muted); font-size: 14px; }
+.lbl2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.chip .av { width: 22px; height: 22px; font-size: 10px; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; }
+.versus .side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.versus .side .av { width: 48px; height: 48px; font-size: 17px; }
+.versus .nm { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.versus .stake { font-size: 12px; color: var(--muted); }
+.versus .vs { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--wine); }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-btns .btn { flex: 1; min-width: 120px; }
+.wheel-wrap { position: relative; width: 240px; max-width: 100%; aspect-ratio: 1; margin: 6px auto 0; }
+.wheel { width: 100%; height: 100%; border-radius: 50%; border: 6px solid var(--fg); background: conic-gradient(var(--accent) 0 60deg, var(--wine) 60deg 120deg, var(--accent) 120deg 180deg, var(--wine) 180deg 240deg, var(--accent) 240deg 300deg, var(--wine) 300deg 360deg); position: relative; }
+.wheel.spin { transition: transform 4s cubic-bezier(.15,.85,.2,1); }
+.wheel .slot { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.wheel .slot svg { width: 44px; height: 44px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.pointer { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 24px solid var(--fg); z-index: 2; }
+.hub { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--fg); border: 4px solid var(--surface); }
+.game-title { display: flex; align-items: center; gap: 12px; }
+.game-title svg { width: 48px; height: 48px; flex: none; }
+.rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.rules b { color: var(--fg); }
+.hist { display: flex; flex-direction: column; gap: 8px; }
+.hist-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 14px; }
+.hist-item .t2 { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.hist-item .when { font-size: 12px; color: var(--muted); }
+.result { text-align: center; background: var(--fg); color: var(--bg); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.result .big { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.15; }
+.result .rdrink { font-size: 15px; }
+.result .rdrink b { color: var(--accent); }
+.result.pop { animation: resPop .6s cubic-bezier(.2,1.4,.4,1); }
+@keyframes resPop { from { transform: scale(.85); opacity: 0; } }
+nav.tabs button .tdot { position: absolute; top: 6px; left: calc(50% + 6px); width: 9px; height: 9px; border-radius: 50%; background: var(--wine); border: 2px solid var(--surface); }
+nav.tabs button { position: relative; }
 .empty { text-align: center; color: var(--muted); padding: 28px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
 .empty strong { display: block; color: var(--fg); font-family: var(--display); font-size: 17px; margin-bottom: 4px; }
 .foot { font-size: 12px; color: var(--muted); text-align: center; }
@@ -262,6 +303,13 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
       <div class="board" id="board"></div>
     </section>
 
+    <section class="view" id="v-battle" hidden>
+      <div id="battleResult"></div>
+      <div id="battleBox"></div>
+      <div class="sec-head"><h2>Letzte Battles</h2><span class="hint">Für alle in der Gruppe sichtbar</span></div>
+      <div class="hist" id="battleHist"></div>
+    </section>
+
     <section class="view" id="v-members" hidden>
       <div class="sec-head"><h2 id="memHead">Mitglieder</h2><span class="hint">Grüner Punkt = heute aktiv</span></div>
       <div class="admin-box" id="adminBox" hidden></div>
@@ -278,6 +326,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
   <nav class="tabs" role="tablist">
     <button role="tab" data-v="add" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Eintragen</button>
     <button role="tab" data-v="board" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Rangliste</button>
+    <button role="tab" data-v="battle" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg>Battle<span class="tdot" id="battleDot" hidden></span></button>
     <button role="tab" data-v="feed" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Verlauf</button>
     <button role="tab" data-v="members" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.9.2 5 2.3 5 5.3"/></svg>Gruppe</button>
   </nav>
@@ -533,7 +582,198 @@ function renderMembers() {
     </div>`;
   }).join("");
 }
-function renderAll(fresh) { renderToday(); renderBoard(); renderFeed(fresh); renderMembers(); renderMe(); }
+// ---------- Battle ----------
+const CARDS_SVG = '<svg viewBox="0 0 48 48"><g transform="rotate(-12 18 26)"><rect x="6" y="10" width="22" height="30" rx="3" fill="#fff" stroke="#16203a" stroke-width="1.5"/><path d="M17 20c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#c2253b"/></g><g transform="rotate(10 30 24)"><rect x="20" y="8" width="22" height="30" rx="3" fill="#fff" stroke="#16203a" stroke-width="1.5"/><path d="M31 15c-3 4-7 6-5 9 1 1.5 3 1.5 4 0l-1 4h4l-1-4c1 1.5 3 1.5 4 0 2-3-2-5-5-9z" fill="#16203a"/></g></svg>';
+const GAMES = [
+  { id: "5050", name: "50/50", icon: CARDS_SVG, sub: "Best of 5 · Kartenspiel",
+    rules: `<li>Ihr braucht ein gemischtes Kartenspiel. Wer zuerst <b>3 Runden</b> gewinnt, gewinnt das Battle.</li>
+      <li>Der <b>Herausforderer</b> wählt <b>Rot</b> (♥ ♦) oder <b>Schwarz</b> (♠ ♣). Der Herausgeforderte bekommt die andere Farbe.</li>
+      <li>Die oberste Karte wird aufgedeckt. Wessen Farbe sie hat, gewinnt die Runde.</li>
+      <li>Ab Runde 2 darf <b>der Verlierer der letzten Runde</b> die Farbe wählen.</li>
+      <li>Wer das Battle verliert, trinkt seinen Einsatz.</li>` },
+];
+const STAKES = ["1 Schluck", "2 Schlucke", "3 Schlucke", "Halbes Glas", "Ex", "1 Shot"];
+const SLOTS = 6, SPIN_MS = 4200, PENDING_MAX = 10 * 60000, PLAYING_MAX = 3 * 3600000;
+let battle = null, battles = [], currentView = "add";
+let bTarget = null, bStake = null, bAcceptStake = null, bWinnerPick = null;
+let spinUntil = {}, lastBattleKey = "", lastResultShown = null, challengeToasted = null, battlesLoaded = false;
+
+const isMe = (id) => !!id && personOf(id) === me();
+const gameOf = (b) => GAMES.find((g) => g.id === b.game) || GAMES[0];
+function versus(b, showStakes) {
+  const side = (id, stake) => `<div class="side">${avatar(personOf(id))}<div class="nm">${esc(nameOf(personOf(id)))}${isMe(id) ? " (du)" : ""}</div>${showStakes ? `<div class="stake">${stake ? "setzt " + esc(stake) : "wählt noch …"}</div>` : ""}</div>`;
+  return `<div class="versus">${side(b.from, b.fromStake)}<div class="vs">VS</div>${side(b.to, b.toStake)}</div>`;
+}
+function wheelHtml(b, animate) {
+  const slots = Array.from({ length: SLOTS }, (_, i) => {
+    const g = GAMES[i % GAMES.length], a = i * 60 + 30;
+    return `<div class="slot" style="transform: rotate(${a}deg) translateY(-78px) rotate(${-a}deg)">${g.icon}</div>`;
+  }).join("");
+  const final = 360 * 6 - ((b.slot || 0) * 60 + 30);
+  return `<div class="wheel-wrap"><div class="pointer"></div><div class="wheel${animate ? " spin" : ""}" id="wheel" style="transform: rotate(${animate ? 0 : final}deg)" data-final="${final}">${slots}<div class="hub"></div></div></div>`;
+}
+function stakeChips(sel, attr) {
+  return `<div class="chips">${STAKES.map((s) => `<button class="chip" data-${attr}="${esc(s)}" aria-pressed="${s === sel}">${esc(s)}</button>`).join("")}</div>`;
+}
+
+function renderBattle(force) {
+  const box = $("battleBox");
+  const b = battle;
+  // Abgelaufen? Aufräumen (jeder darf).
+  if (b && ((b.status === "pending" && Date.now() - b.createdAt > PENDING_MAX))) { remove(ref(rtdb, `groups/${group}/battle`)).catch(() => {}); }
+  const challenged = b && b.status === "pending" && isMe(b.to);
+  $("battleDot").hidden = !challenged;
+  if (challenged && challengeToasted !== b.id) { challengeToasted = b.id; toast(`${nameOf(personOf(b.from))} fordert dich heraus! ⚔️`); }
+
+  const spinning = b && b.status === "playing" && spinUntil[b.id] && Date.now() < spinUntil[b.id];
+  const key = JSON.stringify([b, spinning, bTarget, bStake, bAcceptStake, bWinnerPick, Object.keys(members).length, admin]);
+  if (!force && key === lastBattleKey) { renderBattleHist(); return; }
+  lastBattleKey = key;
+
+  if (!b) {
+    const others = [...new Set(Object.keys(members).map(personOf))].filter((id) => id !== me() && !banned[id]);
+    if (bTarget && !others.includes(bTarget)) bTarget = null;
+    box.innerHTML = `<div class="battle-card">
+      <div><h3>Battle starten</h3><p class="lead">Fordere jemanden heraus. Das Spiel wird per Glücksrad ausgelost, wer verliert, trinkt seinen Einsatz.</p></div>
+      <div class="lbl2">Wen forderst du heraus?</div>
+      ${others.length ? `<div class="chips">${others.map((id) => `<button class="chip" data-target="${esc(id)}" aria-pressed="${id === bTarget}">${avatar(id)}${esc(nameOf(id))}</button>`).join("")}</div>` : `<p class="lead">Noch niemand anderes in der Gruppe. Lade zuerst Freunde ein.</p>`}
+      <div class="lbl2">Dein Einsatz</div>
+      ${stakeChips(bStake, "stake")}
+      <button class="btn primary wide" id="bChallenge" ${bTarget && bStake ? "" : "disabled style=\"opacity:.5\""}>Herausfordern ⚔️</button>
+    </div>`;
+  } else if (b.status === "pending") {
+    const age = Math.max(0, Math.round((PENDING_MAX - (Date.now() - b.createdAt)) / 60000));
+    if (isMe(b.to)) {
+      box.innerHTML = `<div class="battle-card hot">
+        <div><h3>Du wirst herausgefordert!</h3><p class="lead">${esc(nameOf(personOf(b.from)))} will gegen dich antreten. Wähle deinen Einsatz.</p></div>
+        ${versus(b, true)}
+        <div class="lbl2">Dein Einsatz</div>
+        ${stakeChips(bAcceptStake, "astake")}
+        <div class="row-btns"><button class="btn" id="bDecline">Ablehnen</button><button class="btn primary" id="bAccept" ${bAcceptStake ? "" : "disabled style=\"opacity:.5\""}>Annehmen</button></div>
+      </div>`;
+    } else if (isMe(b.from)) {
+      box.innerHTML = `<div class="battle-card">
+        <div><h3>Warte auf ${esc(nameOf(personOf(b.to)))} …</h3><p class="lead">Die Herausforderung verfällt in ${age} Min., wenn niemand annimmt.</p></div>
+        ${versus(b, true)}
+        <button class="btn" id="bCancel">Herausforderung zurückziehen</button>
+      </div>`;
+    } else {
+      box.innerHTML = `<div class="battle-card">
+        <div><h3>Battle läuft an</h3><p class="lead">${esc(nameOf(personOf(b.from)))} hat ${esc(nameOf(personOf(b.to)))} herausgefordert und wartet auf Antwort. Solange kann kein anderes Battle starten.</p></div>
+        ${versus(b, true)}
+      </div>`;
+    }
+  } else if (b.status === "playing") {
+    const g = gameOf(b);
+    if (spinning) {
+      if ($("wheel") && box.dataset.spinId === b.id) { renderBattleHist(); return; }
+      box.dataset.spinId = b.id;
+      box.innerHTML = `<div class="battle-card"><div><h3>Das Spiel wird ausgelost …</h3></div>${versus(b, true)}${wheelHtml(b, true)}</div>`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { const w = $("wheel"); if (w) w.style.transform = `rotate(${w.dataset.final}deg)`; }));
+      setTimeout(() => renderBattle(true), Math.max(0, spinUntil[b.id] - Date.now()) + 300);
+    } else {
+      box.dataset.spinId = "";
+      const part = isMe(b.from) || isMe(b.to);
+      const stale = Date.now() - (b.acceptedAt || b.createdAt) > PLAYING_MAX;
+      let action = "";
+      if (part) {
+        if (bWinnerPick) {
+          const loserId = bWinnerPick === b.from ? b.to : b.from;
+          const loserStake = bWinnerPick === b.from ? b.toStake : b.fromStake;
+          action = `<div class="lbl2">Ergebnis bestätigen</div>
+            <p class="lead"><b>${esc(nameOf(personOf(bWinnerPick)))}</b> hat gewonnen, ${esc(nameOf(personOf(loserId)))} trinkt <b>${esc(loserStake)}</b>. Stimmt das?</p>
+            <div class="row-btns"><button class="btn" id="bPickBack">Zurück</button><button class="btn primary" id="bFinish">Ja, eintragen</button></div>`;
+        } else {
+          action = `<div class="lbl2">Wer hat gewonnen?</div>
+            <div class="row-btns"><button class="btn primary" data-win="${esc(b.from)}">${esc(nameOf(personOf(b.from)))}</button><button class="btn primary" data-win="${esc(b.to)}">${esc(nameOf(personOf(b.to)))}</button></div>
+            <button class="btn danger" id="bAbort" style="align-self:center">Battle abbrechen</button>`;
+        }
+      } else {
+        action = `<p class="lead">Das Battle läuft gerade. Sobald es vorbei ist, siehst du hier, wer trinken muss.</p>${stale || admin === uid ? `<button class="btn danger" id="bAbort" style="align-self:center">Battle abbrechen</button>` : ""}`;
+      }
+      box.innerHTML = `<div class="battle-card">
+        ${versus(b, true)}
+        <div class="game-title">${g.icon}<div><h3>${esc(g.name)}</h3><p class="lead">${esc(g.sub)}</p></div></div>
+        <ol class="rules">${g.rules}</ol>
+        ${action}
+      </div>`;
+    }
+  }
+  renderBattleHist();
+}
+
+function renderBattleHist() {
+  const list = $("battleHist");
+  if (!battles.length) { list.innerHTML = `<div class="empty"><strong>Noch keine Battles</strong>Hier steht, wer gewonnen hat und wer trinken musste.</div>`; }
+  else list.innerHTML = battles.slice(0, 20).map((x) => {
+    const when = ago(x.endedAt);
+    if (x.result === "declined") return `<div class="hist-item"><span>${esc(nameOf(personOf(x.to)))} hat ${esc(nameOf(personOf(x.from)))} abgelehnt 🐔</span><span class="when">${esc(when)}</span></div>`;
+    if (x.result === "aborted") return `<div class="hist-item"><span>${esc(nameOf(personOf(x.from)))} vs. ${esc(nameOf(personOf(x.to)))}: abgebrochen</span><span class="when">${esc(when)}</span></div>`;
+    const g = GAMES.find((y) => y.id === x.game);
+    return `<div class="hist-item"><span>🏆 <b>${esc(nameOf(personOf(x.winner)))}</b> schlägt ${esc(nameOf(personOf(x.loser)))}</span><span class="when">${esc(when)}</span>
+      <span class="t2">${esc(nameOf(personOf(x.loser)))} trinkt ${esc(x.stake || "")}${g ? " · " + esc(g.name) : ""}</span></div>`;
+  }).join("");
+  // Großes Ergebnis oben, wenn das letzte Battle frisch ist
+  const last = battles.find((x) => x.result === "won");
+  const res = $("battleResult");
+  if (last && Date.now() - last.endedAt < 30 * 60000 && !battle) {
+    const popNow = lastResultShown !== last.id && currentView === "battle" && Date.now() - last.endedAt < 60000;
+    if (lastResultShown !== last.id || !res.innerHTML) {
+      res.innerHTML = `<div class="result${popNow ? " pop" : ""}"><div>⚔️ ${esc(nameOf(personOf(last.winner)))} vs. ${esc(nameOf(personOf(last.loser)))}</div>
+        <div class="big">🏆 ${esc(nameOf(personOf(last.winner)))} gewinnt!</div>
+        <div class="rdrink">${esc(nameOf(personOf(last.loser)))} trinkt: <b>${esc(last.stake || "")}</b> 🍻</div></div>`;
+      if (currentView === "battle") lastResultShown = last.id;
+    }
+  } else res.innerHTML = "";
+}
+
+async function endBattle(result, extra) {
+  const b = battle; if (!b) return;
+  const upd = {};
+  upd[`battles/${b.id}`] = { from: b.from, to: b.to, fromStake: b.fromStake || "", toStake: b.toStake || "", game: b.game || "", result, endedAt: Date.now(), ...extra };
+  upd["battle"] = null;
+  try { await update(ref(rtdb, `groups/${group}`), upd); document.querySelector("main").scrollTo({ top: 0, behavior: "smooth" }); }
+  catch (e) { console.error(e); setStatus("<strong>Battle konnte nicht gespeichert werden.</strong> Sind die neuen Datenbank-Regeln veröffentlicht?"); }
+}
+
+$("v-battle").addEventListener("click", async (ev) => {
+  const t = ev.target.closest("button"); if (!t || t.disabled) return;
+  const b = battle;
+  if (t.dataset.target) { bTarget = t.dataset.target; return renderBattle(true); }
+  if (t.dataset.stake) { bStake = t.dataset.stake; return renderBattle(true); }
+  if (t.dataset.astake) { bAcceptStake = t.dataset.astake; return renderBattle(true); }
+  if (t.id === "bChallenge" && bTarget && bStake) {
+    const id = push(ref(rtdb, `groups/${group}/battles`)).key;
+    try {
+      await set(ref(rtdb, `groups/${group}/battle`), { id, from: uid, to: bTarget, fromStake: bStake, status: "pending", createdAt: Date.now() });
+      bTarget = null; bStake = null; toast("Herausforderung gesendet ⚔️");
+    } catch (e) { console.error(e); toast("Es läuft schon ein Battle"); }
+    return;
+  }
+  if (!b) return;
+  if (t.id === "bCancel") { await remove(ref(rtdb, `groups/${group}/battle`)).catch(() => {}); return; }
+  if (t.id === "bDecline") { bAcceptStake = null; return endBattle("declined", {}); }
+  if (t.id === "bAccept" && bAcceptStake) {
+    const gi = Math.floor(Math.random() * GAMES.length);
+    const slotsFor = Array.from({ length: SLOTS }, (_, i) => i).filter((i) => i % GAMES.length === gi);
+    const slot = slotsFor[Math.floor(Math.random() * slotsFor.length)];
+    try { await update(ref(rtdb, `groups/${group}/battle`), { status: "playing", toStake: bAcceptStake, game: GAMES[gi].id, slot, acceptedAt: Date.now() }); bAcceptStake = null; }
+    catch (e) { console.error(e); toast("Annehmen ging nicht"); }
+    return;
+  }
+  if (t.dataset.win) { bWinnerPick = t.dataset.win; return renderBattle(true); }
+  if (t.id === "bPickBack") { bWinnerPick = null; return renderBattle(true); }
+  if (t.id === "bFinish" && bWinnerPick) {
+    const winner = bWinnerPick, loser = winner === b.from ? b.to : b.from;
+    const stake = winner === b.from ? b.toStake : b.fromStake;
+    bWinnerPick = null;
+    return endBattle("won", { winner, loser, stake: stake || "" });
+  }
+  if (t.id === "bAbort") { bWinnerPick = null; return endBattle("aborted", {}); }
+});
+setInterval(() => { if (battle && battle.status === "pending") renderBattle(true); }, 30000);
+
+function renderAll(fresh) { renderToday(); renderBoard(); renderFeed(fresh); renderMembers(); renderBattle(); renderMe(); }
 
 // ---------- Toast ----------
 let undoId = null, toastTimer = null;
@@ -600,9 +840,10 @@ segment("periodSeg", "p", (v) => (period = v));
 segment("metricSeg", "m", (v) => (metric = v));
 
 function showView(v) {
-  ["add", "board", "feed", "members"].forEach((x) => ($("v-" + x).hidden = x !== v));
+  ["add", "board", "battle", "feed", "members"].forEach((x) => ($("v-" + x).hidden = x !== v));
   document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
   store.set("pl-tab", v);
+  currentView = v; if (v === "battle") renderBattle(true);
 }
 document.querySelector("nav.tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b) showView(b.dataset.v); });
 { const t = store.get("pl-tab"); if (t && $("v-" + t)) showView(t); }
@@ -703,6 +944,25 @@ async function enterGroup(isNewJoin) {
 
   const dbError = (e) => { console.error(e); clearTimeout(timer); setStatus("<strong>Kein Zugriff auf die Datenbank.</strong> Sind die Regeln veröffentlicht?"); };
 
+  unsubs.push(onValue(ref(rtdb, `groups/${group}/battle`), (snap) => {
+    const v = snap.val();
+    const prev = battle;
+    battle = v && typeof v === "object" && v.from && v.to && v.status ? v : null;
+    if (battle && battle.status === "playing" && (!prev || prev.id !== battle.id || prev.status !== "playing")) {
+      // frisch angenommen? Dann Glücksrad drehen
+      if (Date.now() - (battle.acceptedAt || 0) < 15000 && !spinUntil[battle.id]) spinUntil[battle.id] = Date.now() + SPIN_MS;
+    }
+    if (!battle || !prev || prev.id !== battle.id) bWinnerPick = null;
+    renderBattle();
+  }, () => {}));
+  unsubs.push(onValue(query(ref(rtdb, `groups/${group}/battles`), orderByChild("endedAt"), limitToLast(30)), (snap) => {
+    const l = []; snap.forEach((d) => { const v = d.val(); if (v && typeof v.endedAt === "number") l.push({ id: d.key, ...v }); });
+    l.sort((a, b) => b.endedAt - a.endedAt);
+    const newest = l[0];
+    if (battlesLoaded && newest && newest.result === "won" && (!battles[0] || battles[0].id !== newest.id) && currentView === "battle") { lastResultShown = null; document.querySelector("main").scrollTo({ top: 0, behavior: "smooth" }); }
+    battles = l; battlesLoaded = true;
+    renderBattle(true);
+  }, () => {}));
   unsubs.push(onValue(ref(rtdb, `groups/${group}/admin`), (snap) => { admin = typeof snap.val() === "string" ? snap.val() : null; renderMembers(); }, () => {}));
   unsubs.push(onValue(ref(rtdb, `groups/${group}/banned`), (snap) => {
     const b = {}; snap.forEach((d) => { if (d.val() === true) b[d.key] = true; });
