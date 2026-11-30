@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Prost Liga</title>
 <meta name="description" content="Getränke eintragen und mit Freunden vergleichen – live.">
 <meta name="theme-color" content="#16203a">
@@ -32,6 +32,8 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+button, a, input { touch-action: manipulation; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.45; overscroll-behavior: none; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -130,6 +132,15 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; 
 .member .sub { font-size: 12px; color: var(--muted); }
 .member .stats { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.35; }
 .member .stats b { font-family: var(--display); font-size: 18px; color: var(--fg); }
+.admin-box { background: var(--surface-2); border-radius: var(--r); padding: 12px 14px; display: flex; gap: 12px; align-items: center; font-size: 13.5px; color: var(--muted); }
+.admin-box .grow { flex: 1; min-width: 0; }
+.badge { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+.member .kick { border: 1px solid var(--line); background: transparent; color: var(--danger); border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; margin-top: 6px; }
+.confirm { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--fg); border-top: 1px solid var(--line); padding-top: 10px; }
+.confirm .grow { flex: 1; min-width: 160px; }
+.btn.red { background: var(--danger); color: #fff; }
+.pick { display: flex; flex-direction: column; gap: 8px; }
+.pick button { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-align: left; font-weight: 600; }
 .empty { text-align: center; color: var(--muted); padding: 28px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
 .empty strong { display: block; color: var(--fg); font-family: var(--display); font-size: 17px; margin-bottom: 4px; }
 .foot { font-size: 12px; color: var(--muted); text-align: center; }
@@ -253,6 +264,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
 
     <section class="view" id="v-members" hidden>
       <div class="sec-head"><h2 id="memHead">Mitglieder</h2><span class="hint">Grüner Punkt = heute aktiv</span></div>
+      <div class="admin-box" id="adminBox" hidden></div>
       <div class="members" id="memberList"></div>
       <button class="btn primary wide" id="inviteBtn">Freunde einladen</button>
     </section>
@@ -282,6 +294,9 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
       <label class="full" for="nickIn">Dein Name in der Liga<input id="nickIn" maxlength="24"></label>
       <div class="row"><button type="submit" class="btn primary">Name speichern</button></div>
     </form>
+    <h2>Zweites Gerät oder doppelt drin?</h2>
+    <p class="foot" style="text-align:left;margin:0" id="linkInfo">Wenn du die App z. B. vom Browser auf den Startbildschirm geholt hast und jetzt doppelt in der Gruppe bist, verbinde dich hier mit deinem alten Eintrag.</p>
+    <button class="btn" id="linkBtn">Mit bestehendem Mitglied verbinden</button>
     <h2>Auf den Startbildschirm</h2>
     <ol class="steps">
       <li><b>iPhone:</b> In Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen, dann <b>„Zum Home-Bildschirm“</b>.</li>
@@ -294,12 +309,22 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
   </div>
 </div>
 
+<div class="sheet-bg" id="mergeSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Mitglied verbinden">
+    <div class="grab"></div>
+    <h2 id="mergeTitle">Bist du schon dabei?</h2>
+    <p class="foot" style="text-align:left;margin:0" id="mergeText">Wähle dich aus, dann zählen deine Getränke von beiden Geräten zusammen und du stehst nur einmal in der Liste.</p>
+    <div class="pick" id="mergeList"></div>
+    <button class="btn" id="mergeNo">Nein, ich bin neu</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Rückgängig</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, push, set, remove, onValue, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, push, set, remove, update, onValue, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDrMrAqZfkPIz9N0wVXibkz3ly5sokvgq8",
@@ -374,12 +399,18 @@ let uid = null, group = null, code = store.get("pl-code"), nick = store.get("pl-
 let entries = [];       // {id, uid, name, k, ml, abv, at}
 let members = {};       // uid -> nick
 let joined = {};        // uid -> Beitrittszeit
+let aliases = {};       // uid -> uid des „Hauptprofils“ (zweites Gerät)
+let admin = null;       // uid des Gruppen-Admins
+let banned = {};        // uid -> true (vom Admin entfernt)
+let kickConfirm = null, mergeAsked = false, justJoined = false;
 let period = "today", metric = "count";
 let unsubs = [];
 let seen = new Set(), firstLoad = true;
 
 const COLORS = ["#d98c0a", "#a8324a", "#2f7fb8", "#2e8b57", "#7b4fc9", "#c2571a", "#1f8a8a", "#b0408f", "#5a6f1e", "#3d5bd9"];
 const colorOf = (id) => { let h = 0; for (const c of id || "") h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+const personOf = (id) => { const a = aliases[id]; return a && a !== id && members[a] !== undefined && !aliases[a] ? a : id; };
+const me = () => personOf(uid);
 const nameOf = (id) => members[id] || (id === uid ? nick : "") || "Jemand";
 const initials = (n) => n.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
 const avatar = (id) => `<div class="av" style="background:${colorOf(id)}">${esc(initials(nameOf(id)))}</div>`;
@@ -400,7 +431,7 @@ function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) ret
 
 function renderToday() {
   const from = dayStart(Date.now());
-  const es = entries.filter((e) => e.uid === uid && e.at >= from);
+  const es = entries.filter((e) => personOf(e.uid) === me() && e.at >= from);
   const alc = es.filter((e) => e.abv > 0);
   $("tCount").textContent = alc.length;
   $("tGrams").innerHTML = Math.round(alc.reduce((s, e) => s + grams(e), 0)) + "<small>g</small>";
@@ -416,9 +447,9 @@ function renderToday() {
 
 function renderBoard() {
   const from = periodStart(period);
-  const ids = new Set([...Object.keys(members), ...entries.map((e) => e.uid)]);
+  const ids = new Set([...Object.keys(members), ...entries.map((e) => e.uid)].map(personOf));
   const rows = [...ids].map((id) => {
-    const es = entries.filter((e) => e.uid === id && e.at >= from);
+    const es = entries.filter((e) => personOf(e.uid) === id && e.at >= from);
     const alc = es.filter((e) => e.abv > 0);
     const g = alc.reduce((s, e) => s + grams(e), 0);
     const v = metric === "count" ? alc.length : metric === "grams" ? g : metric === "liters" ? alc.reduce((s, e) => s + e.ml, 0) / 1000 : metric === "cig" ? es.filter(isCig).length : metric === "kcal" ? es.reduce((s, e) => s + kcalOf(e), 0) : es.filter(isWater).length;
@@ -438,9 +469,9 @@ function renderBoard() {
   let pos = 0, prev = null;
   board.innerHTML = rows.map((r, i) => {
     if (r.v !== prev) pos = i + 1; prev = r.v;
-    return `<div class="rank${r.id === uid ? " me" : ""}">
+    return `<div class="rank${r.id === me() ? " me" : ""}">
       <div class="pos num">${pos}</div>${avatar(r.id)}
-      <div class="who"><div class="nm">${esc(nameOf(r.id))}${r.id === uid ? " (du)" : ""}</div><div class="bar"><i style="width:${Math.max(4, (r.v / max) * 100)}%"></i></div></div>
+      <div class="who"><div class="nm">${esc(nameOf(r.id))}${r.id === me() ? " (du)" : ""}</div><div class="bar"><i style="width:${Math.max(4, (r.v / max) * 100)}%"></i></div></div>
       <div class="v num">${fmt(r.v)}${unit ? `<span style="font-size:13px"> ${unit}</span>` : ""}<small>${sub(r)}</small></div></div>`;
   }).join("");
 }
@@ -454,8 +485,8 @@ function renderFeed(fresh) {
   let html = "";
   for (const [d, es] of groups) {
     const label = d === today ? "Heute" : d === today - 864e5 ? "Gestern" : new Date(d).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-    html += `<div class="day"><h3>${esc(label)}</h3>` + es.map((e) => `<div class="entry${fresh && fresh.has(e.id) ? " fresh" : ""}">${avatar(e.uid)}
-        <div class="txt"><div class="t1">${esc(nameOf(e.uid))} · ${esc(e.name || "Getränk")}</div><div class="t2 num">${isCig(e) ? "🚬" : `${fmtMl(e.ml)} · ${fmtAbv(e.abv)}${e.abv > 0 ? ` · ${Math.round(grams(e))} g` : ""} · ${kcalOf(e)} kcal`}</div></div>
+    html += `<div class="day"><h3>${esc(label)}</h3>` + es.map((e) => `<div class="entry${fresh && fresh.has(e.id) ? " fresh" : ""}">${avatar(personOf(e.uid))}
+        <div class="txt"><div class="t1">${esc(nameOf(personOf(e.uid)))} · ${esc(e.name || "Getränk")}</div><div class="t2 num">${isCig(e) ? "🚬" : `${fmtMl(e.ml)} · ${fmtAbv(e.abv)}${e.abv > 0 ? ` · ${Math.round(grams(e))} g` : ""} · ${kcalOf(e)} kcal`}</div></div>
         <div class="tm num">${new Date(e.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</div>
         ${e.uid === uid ? `<button class="del" data-del="${esc(e.id)}" aria-label="Eintrag löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button>` : `<span class="spacer"></span>`}
       </div>`).join("") + `</div>`;
@@ -464,29 +495,41 @@ function renderFeed(fresh) {
 }
 
 function renderMe() {
-  $("meName").textContent = nameOf(uid);
-  const av = $("meAv"); av.textContent = initials(nameOf(uid)); av.style.background = colorOf(uid);
+  $("meName").textContent = nameOf(me());
+  const av = $("meAv"); av.textContent = initials(nameOf(me())); av.style.background = colorOf(me());
 }
 function renderMembers() {
-  const ids = [...new Set([...Object.keys(members), ...entries.map((e) => e.uid)])];
+  const ids = [...new Set([...Object.keys(members), ...entries.map((e) => e.uid)].map(personOf))].filter((id) => !banned[id]);
   const today = dayStart(Date.now());
+  const isAdmin = admin === uid;
   const rows = ids.map((id) => {
-    const es = entries.filter((e) => e.uid === id);
+    const es = entries.filter((e) => personOf(e.uid) === id);
     const drinks = es.filter((e) => !isCig(e) && e.abv > 0);
     const todayDrinks = drinks.filter((e) => e.at >= today).length;
     const last = es.length ? Math.max(...es.map((e) => e.at)) : 0;
-    return { id, total: drinks.length, todayDrinks, last, activeToday: last >= today };
-  }).sort((a, b) => (b.id === uid) - (a.id === uid) || b.last - a.last || nameOf(a.id).localeCompare(nameOf(b.id)));
+    return { id, total: drinks.length, todayDrinks, last, activeToday: last >= today, count: es.length };
+  }).sort((a, b) => (b.id === me()) - (a.id === me()) || b.last - a.last || nameOf(a.id).localeCompare(nameOf(b.id)));
   const active = rows.filter((r) => r.activeToday).length;
   $("memHead").textContent = `${rows.length} ${rows.length === 1 ? "Mitglied" : "Mitglieder"}${active ? ` · ${active} heute aktiv` : ""}`;
+
+  const box = $("adminBox");
+  if (!admin) { box.hidden = false; box.innerHTML = `<div class="grow"><strong>Noch kein Admin.</strong> Der Admin kann Mitglieder entfernen. Wer zuerst tippt, wird Admin.</div><button class="btn primary" id="claimAdmin">Admin werden</button>`; }
+  else if (isAdmin) { box.hidden = false; box.innerHTML = `<div class="grow"><strong>Du bist Admin.</strong> Bei jedem Mitglied kannst du auf „Entfernen“ tippen.</div>`; }
+  else box.hidden = true;
+
   if (!rows.length) { $("memberList").innerHTML = `<div class="empty"><strong>Noch niemand da</strong>Lade deine Freunde ein, dann erscheinen sie hier.</div>`; return; }
   $("memberList").innerHTML = rows.map((r) => {
     const since = joined[r.id] ? `dabei seit ${new Date(joined[r.id]).toLocaleDateString("de-DE", { day: "numeric", month: "short" })}` : "";
     const seen = r.last ? `zuletzt ${ago(r.last)}` : "noch nichts eingetragen";
-    return `<div class="member${r.id === uid ? " me" : ""}">
+    const isAdm = admin && personOf(admin) === r.id;
+    const canKick = isAdmin && r.id !== me();
+    const confirm = canKick && kickConfirm === r.id
+      ? `<div class="confirm"><span class="grow"><strong>${esc(nameOf(r.id))}</strong> entfernen? ${r.count ? `Auch ${r.count === 1 ? "der 1 Eintrag wird" : r.count + " Einträge werden"} gelöscht.` : ""}</span><button class="btn" data-kick-cancel="1">Abbrechen</button><button class="btn red" data-kick-do="${esc(r.id)}">Entfernen</button></div>` : "";
+    return `<div class="member${r.id === me() ? " me" : ""}">
       <div class="av" style="background:${colorOf(r.id)}">${esc(initials(nameOf(r.id)))}${r.activeToday ? '<span class="dot"></span>' : ""}</div>
-      <div class="txt"><div class="nm">${esc(nameOf(r.id))}${r.id === uid ? " (du)" : ""}</div><div class="sub">${esc(seen)}${since ? " · " + esc(since) : ""}</div></div>
-      <div class="stats num"><b>${r.todayDrinks}</b> heute<br>${r.total} gesamt</div>
+      <div class="txt"><div class="nm">${esc(nameOf(r.id))}${r.id === me() ? " (du)" : ""}${isAdm ? '<span class="badge">Admin</span>' : ""}</div><div class="sub">${esc(seen)}${since ? " · " + esc(since) : ""}</div></div>
+      <div class="stats num"><b>${r.todayDrinks}</b> heute<br>${r.total} gesamt${canKick && kickConfirm !== r.id ? `<br><button class="kick" data-kick="${esc(r.id)}">Entfernen</button>` : ""}</div>
+      ${confirm}
     </div>`;
   }).join("");
 }
@@ -517,7 +560,17 @@ function addEntry(name, k, ml, abv, kcal) {
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
 }
 function removeEntry(id) { if (group) remove(ref(rtdb, `groups/${group}/entries/${id}`)).catch(writeError); }
-function saveNick(n) { if (group && uid) set(ref(rtdb, `groups/${group}/members/${uid}`), { nick: n, joinedAt: joined[uid] || Date.now() }).catch(writeError); }
+function saveNick(n) {
+  if (!group || !uid || banned[uid]) return;
+  const body = { nick: n, joinedAt: joined[uid] || Date.now() };
+  if (aliases[uid]) body.alias = aliases[uid];
+  set(ref(rtdb, `groups/${group}/members/${uid}`), body).catch(writeError);
+}
+function linkTo(target) {
+  if (target === uid) delete aliases[uid]; else aliases[uid] = target;
+  saveNick(nick); renderAll();
+  toast(target === uid ? "Verbindung aufgehoben" : `Verbunden mit ${nameOf(target)}`);
+}
 
 // ---------- Events ----------
 $("presets").addEventListener("click", (ev) => {
@@ -571,6 +624,37 @@ $("shareBtn").onclick = async () => {
   catch (_) { toast("Kopieren ging nicht – Link und Code bitte abschreiben"); }
 };
 $("inviteBtn").onclick = () => $("shareBtn").onclick();
+$("v-members").addEventListener("click", async (ev) => {
+  const t = ev.target.closest("button"); if (!t) return;
+  if (t.id === "claimAdmin") { set(ref(rtdb, `groups/${group}/admin`), uid).then(() => toast("Du bist jetzt Admin")).catch(() => toast("Es gibt schon einen Admin")); return; }
+  if (t.dataset.kick) { kickConfirm = t.dataset.kick; renderMembers(); return; }
+  if (t.dataset.kickCancel) { kickConfirm = null; renderMembers(); return; }
+  if (t.dataset.kickDo) {
+    const pid = t.dataset.kickDo, name = nameOf(pid);
+    const uids = [...new Set([...Object.keys(members), ...entries.map((e) => e.uid)])].filter((u) => personOf(u) === pid);
+    const upd = {};
+    uids.forEach((u) => { upd[`members/${u}`] = null; upd[`banned/${u}`] = true; });
+    entries.filter((e) => uids.includes(e.uid)).forEach((e) => { upd[`entries/${e.id}`] = null; });
+    kickConfirm = null;
+    try { await update(ref(rtdb, `groups/${group}`), upd); toast(`${name} wurde entfernt`); }
+    catch (e) { console.error(e); setStatus("<strong>Entfernen ging nicht.</strong> Sind die neuen Datenbank-Regeln veröffentlicht?"); }
+  }
+});
+function openMerge(candidates, auto) {
+  $("mergeTitle").textContent = auto ? "Bist du schon dabei?" : "Mit Mitglied verbinden";
+  const opts = candidates.map((id) => `<button data-merge="${esc(id)}">${avatar(id)}<span>Ich bin ${esc(nameOf(id))}</span></button>`).join("");
+  const unlink = aliases[uid] ? `<button data-merge="${esc(uid)}">Verbindung aufheben</button>` : "";
+  $("mergeList").innerHTML = opts + unlink || `<p class="foot">Keine anderen Mitglieder gefunden.</p>`;
+  $("mergeNo").textContent = auto ? "Nein, ich bin neu" : "Abbrechen";
+  $("mergeSheet").hidden = false;
+}
+$("mergeList").addEventListener("click", (ev) => { const b = ev.target.closest("[data-merge]"); if (!b) return; linkTo(b.dataset.merge); $("mergeSheet").hidden = true; $("sheet").hidden = true; });
+$("mergeNo").onclick = () => ($("mergeSheet").hidden = true);
+$("mergeSheet").addEventListener("click", (ev) => { if (ev.target.id === "mergeSheet") $("mergeSheet").hidden = true; });
+$("linkBtn").onclick = () => {
+  const others = [...new Set(Object.keys(members).map(personOf))].filter((id) => id !== me() && id !== uid && !banned[id]);
+  openMerge(others, false);
+};
 $("leaveBtn").onclick = () => { stopListening(); store.del("pl-code"); code = null; group = null; entries = []; members = {}; $("sheet").hidden = true; showJoin(); };
 
 // Installations-Hinweis
@@ -610,6 +694,7 @@ async function enterGroup(isNewJoin) {
   if (!uid) { $("joinBtn").textContent = "Verbinde …"; return; } // wird nach dem Login erneut aufgerufen
   group = await groupIdFor(code);
   $("joinScreen").hidden = true; $("appScreen").hidden = false;
+  justJoined = !!isNewJoin; mergeAsked = false;
   if (isNewJoin) saveNick(nick);
   firstLoad = true; seen = new Set();
   renderAll(); maybeInstallHint();
@@ -618,10 +703,29 @@ async function enterGroup(isNewJoin) {
 
   const dbError = (e) => { console.error(e); clearTimeout(timer); setStatus("<strong>Kein Zugriff auf die Datenbank.</strong> Sind die Regeln veröffentlicht?"); };
 
+  unsubs.push(onValue(ref(rtdb, `groups/${group}/admin`), (snap) => { admin = typeof snap.val() === "string" ? snap.val() : null; renderMembers(); }, () => {}));
+  unsubs.push(onValue(ref(rtdb, `groups/${group}/banned`), (snap) => {
+    const b = {}; snap.forEach((d) => { if (d.val() === true) b[d.key] = true; });
+    banned = b;
+    if (banned[uid]) {
+      stopListening(); store.del("pl-code"); code = null; group = null; entries = []; members = {};
+      showJoin(); $("joinErr").textContent = "Du wurdest vom Admin aus der Gruppe entfernt."; $("joinErr").hidden = false;
+      return;
+    }
+    renderAll();
+  }, () => {}));
+
   unsubs.push(onValue(ref(rtdb, `groups/${group}/members`), (snap) => {
-    const m = {}, j = {}; snap.forEach((d) => { const v = d.val(); if (v && typeof v.nick === "string") { m[d.key] = v.nick; if (typeof v.joinedAt === "number") j[d.key] = v.joinedAt; } });
-    members = m; joined = j;
-    if (!members[uid] && nick) saveNick(nick);
+    const m = {}, j = {}, a = {};
+    snap.forEach((d) => { const v = d.val(); if (v && typeof v.nick === "string") { m[d.key] = v.nick; if (typeof v.joinedAt === "number") j[d.key] = v.joinedAt; if (typeof v.alias === "string") a[d.key] = v.alias; } });
+    members = m; joined = j; aliases = a;
+    if (!members[uid] && nick) setTimeout(() => { if (group && !members[uid] && !banned[uid]) saveNick(nick); }, 1500);
+    // Gleicher Name schon da? Dann fragen, ob das ein zweites Gerät ist.
+    if (justJoined && !mergeAsked && members[uid] && !aliases[uid]) {
+      const same = [...new Set(Object.keys(members).map(personOf))].filter((id) => id !== uid && !banned[id] && (members[id] || "").trim().toLowerCase() === nick.trim().toLowerCase());
+      mergeAsked = true;
+      if (same.length) openMerge(same, true);
+    }
     renderAll();
   }, dbError));
 
@@ -630,13 +734,13 @@ async function enterGroup(isNewJoin) {
     snap.forEach((d) => {
       const v = d.val();
       if (v && typeof v.ml === "number" && typeof v.abv === "number" && typeof v.at === "number" && typeof v.uid === "string")
-        list.push({ id: d.key, uid: v.uid, name: String(v.name || ""), k: v.k, ml: v.ml, abv: v.abv, at: v.at });
+        list.push({ id: d.key, uid: v.uid, name: String(v.name || ""), k: v.k, ml: v.ml, abv: v.abv, at: v.at, kcal: typeof v.kcal === "number" ? v.kcal : undefined });
     });
     list.sort((a, b) => b.at - a.at);
     const fresh = new Set();
     if (!firstLoad) list.forEach((e) => { if (!seen.has(e.id)) fresh.add(e.id); });
     // Live-Meldung, wenn ein Freund etwas einträgt
-    if (!firstLoad) { const other = list.find((e) => fresh.has(e.id) && e.uid !== uid); if (other) toast(`${nameOf(other.uid)}: ${other.name} ${isCig(other) ? "🚬" : "🍻"}`); }
+    if (!firstLoad) { const other = list.find((e) => fresh.has(e.id) && personOf(e.uid) !== me()); if (other) toast(`${nameOf(personOf(other.uid))}: ${other.name} ${isCig(other) ? "🚬" : "🍻"}`); }
     list.forEach((e) => seen.add(e.id));
     firstLoad = false; clearTimeout(timer); setStatus("");
     entries = list;
