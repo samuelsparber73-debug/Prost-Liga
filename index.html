@@ -120,6 +120,16 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; 
 .entry .del svg { width: 16px; height: 16px; }
 .entry .spacer { width: 32px; }
 
+.members { display: flex; flex-direction: column; gap: 8px; }
+.member { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; }
+.member.me { border-color: var(--accent); }
+.member .av { width: 40px; height: 40px; font-size: 14px; position: relative; }
+.member .dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ok); border: 2px solid var(--surface); }
+.member .txt { min-width: 0; }
+.member .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member .sub { font-size: 12px; color: var(--muted); }
+.member .stats { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.member .stats b { font-family: var(--display); font-size: 18px; color: var(--fg); }
 .empty { text-align: center; color: var(--muted); padding: 28px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
 .empty strong { display: block; color: var(--fg); font-family: var(--display); font-size: 17px; margin-bottom: 4px; }
 .foot { font-size: 12px; color: var(--muted); text-align: center; }
@@ -132,7 +142,7 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; 
 .metric-cig .bar i { background: var(--muted); }
 
 nav.tabs { display: flex; border-top: 1px solid var(--line); background: var(--surface); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-nav.tabs button { flex: 1; border: none; background: transparent; padding: 9px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+nav.tabs button { flex: 1; min-width: 0; border: none; background: transparent; padding: 9px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 nav.tabs button svg { width: 22px; height: 22px; }
 nav.tabs button[aria-selected="true"] { color: var(--accent); }
 
@@ -241,6 +251,12 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
       <div class="board" id="board"></div>
     </section>
 
+    <section class="view" id="v-members" hidden>
+      <div class="sec-head"><h2 id="memHead">Mitglieder</h2><span class="hint">Grüner Punkt = heute aktiv</span></div>
+      <div class="members" id="memberList"></div>
+      <button class="btn primary wide" id="inviteBtn">Freunde einladen</button>
+    </section>
+
     <section class="view" id="v-feed" hidden>
       <div class="sec-head"><h2>Verlauf</h2><span class="hint">Alle in eurer Liga</span></div>
       <div id="feed" class="view" style="gap:10px"></div>
@@ -251,6 +267,7 @@ nav.tabs button[aria-selected="true"] { color: var(--accent); }
     <button role="tab" data-v="add" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Eintragen</button>
     <button role="tab" data-v="board" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Rangliste</button>
     <button role="tab" data-v="feed" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Verlauf</button>
+    <button role="tab" data-v="members" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.9.2 5 2.3 5 5.3"/></svg>Gruppe</button>
   </nav>
 </div>
 
@@ -320,6 +337,7 @@ const GLASS = {
   shotMilk: '<svg viewBox="0 0 40 40"><path d="M12 14h16l-2 18H14z" fill="var(--fg)" opacity=".2"/><path d="M13 18h14l-1.5 14h-11z" fill="#f3eee4" stroke="var(--line)"/><path d="M13.4 21h13.2" stroke="#8a5a2b" stroke-width="2"/></svg>',
   shotEnergy: '<svg viewBox="0 0 40 40"><path d="M12 14h16l-2 18H14z" fill="var(--fg)" opacity=".2"/><path d="M13 18h14l-1.5 14h-11z" fill="#e8c547"/><path d="M13.5 23h13" stroke="var(--fg)" stroke-opacity=".25" stroke-width="1.5"/></svg>',
   longEnergy: '<svg viewBox="0 0 40 40"><path d="M13 7h14l-1.5 26h-11z" fill="var(--fg)" opacity=".15"/><path d="M13.6 14h12.8l-1.1 19h-10.6z" fill="#e8c547"/><path d="M13.8 26h12.4" stroke="#8a5a2b" stroke-width="2"/></svg>',
+  cuba: '<svg viewBox="0 0 40 40"><path d="M13 7h14l-1.5 26h-11z" fill="var(--fg)" opacity=".15"/><path d="M13.6 14h12.8l-1.1 19h-10.6z" fill="#5a2e1a"/><circle cx="26" cy="12" r="4" fill="#7cbf3a"/><circle cx="26" cy="12" r="2.2" fill="#c8e89a"/><path d="M17 4l2 14" stroke="var(--fg)" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>',
   water: '<svg viewBox="0 0 40 40"><path d="M12 8h16l-2 25H14z" fill="var(--water)" opacity=".25"/><path d="M12.9 15h14.2l-1.4 18H14.3z" fill="var(--water)"/></svg>',
 };
 const PRESETS = [
@@ -337,6 +355,7 @@ const PRESETS = [
   { k: "fliag",  g: "longEnergy", n: "Fliager",  ml: 250, abv: 15,  kcal: 290, s: "Votan + Rox" },
   { k: "flying", g: "shotEnergy", n: "Flying",   ml: 120, abv: 5.8, kcal: 95,  s: "Jägermeister + Rox" },
   { k: "long",   g: "long",     n: "Longdrink",  ml: 300, abv: 5.3, kcal: 200, s: "4 cl + Mische" },
+  { k: "cuba",   g: "cuba",     n: "Cuba",       ml: 300, abv: 5.3, kcal: 200, s: "4 cl Rum + Cola" },
   { k: "cock",   g: "cocktail", n: "Cocktail",   ml: 250, abv: 12,  kcal: 250 },
   { k: "water",  g: "water",    n: "Wasser",     ml: 500, abv: 0,   kcal: 0, s: "oder Softdrink" },
 ];
@@ -354,6 +373,7 @@ const periodStart = (p) => { const now = Date.now(); if (p === "today") return d
 let uid = null, group = null, code = store.get("pl-code"), nick = store.get("pl-nick") || "";
 let entries = [];       // {id, uid, name, k, ml, abv, at}
 let members = {};       // uid -> nick
+let joined = {};        // uid -> Beitrittszeit
 let period = "today", metric = "count";
 let unsubs = [];
 let seen = new Set(), firstLoad = true;
@@ -376,7 +396,7 @@ $("presets").innerHTML = PRESETS.map((p) => `
   `<button class="drink custom" id="customBtn"><svg viewBox="0 0 40 40"><path d="M20 10v20M10 20h20" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/></svg><span class="n">Eigenes</span><span class="s">Menge & % selbst</span></button>`;
 
 function setStatus(html) { const el = $("status"); if (!html) { el.hidden = true; return; } el.hidden = false; el.innerHTML = `<div class="grow">${html}</div>`; }
-function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return "gerade eben"; if (m < 60) return `vor ${m} Min.`; const h = Math.floor(m / 60); return `vor ${h} Std.${m % 60 ? " " + (m % 60) + " Min." : ""}`; }
+function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return "gerade eben"; if (m < 60) return `vor ${m} Min.`; const h = Math.floor(m / 60); if (h >= 24) { const d = Math.round(h / 24); return d === 1 ? "gestern" : `vor ${d} Tagen`; } return `vor ${h} Std.${m % 60 ? " " + (m % 60) + " Min." : ""}`; }
 
 function renderToday() {
   const from = dayStart(Date.now());
@@ -447,7 +467,30 @@ function renderMe() {
   $("meName").textContent = nameOf(uid);
   const av = $("meAv"); av.textContent = initials(nameOf(uid)); av.style.background = colorOf(uid);
 }
-function renderAll(fresh) { renderToday(); renderBoard(); renderFeed(fresh); renderMe(); }
+function renderMembers() {
+  const ids = [...new Set([...Object.keys(members), ...entries.map((e) => e.uid)])];
+  const today = dayStart(Date.now());
+  const rows = ids.map((id) => {
+    const es = entries.filter((e) => e.uid === id);
+    const drinks = es.filter((e) => !isCig(e) && e.abv > 0);
+    const todayDrinks = drinks.filter((e) => e.at >= today).length;
+    const last = es.length ? Math.max(...es.map((e) => e.at)) : 0;
+    return { id, total: drinks.length, todayDrinks, last, activeToday: last >= today };
+  }).sort((a, b) => (b.id === uid) - (a.id === uid) || b.last - a.last || nameOf(a.id).localeCompare(nameOf(b.id)));
+  const active = rows.filter((r) => r.activeToday).length;
+  $("memHead").textContent = `${rows.length} ${rows.length === 1 ? "Mitglied" : "Mitglieder"}${active ? ` · ${active} heute aktiv` : ""}`;
+  if (!rows.length) { $("memberList").innerHTML = `<div class="empty"><strong>Noch niemand da</strong>Lade deine Freunde ein, dann erscheinen sie hier.</div>`; return; }
+  $("memberList").innerHTML = rows.map((r) => {
+    const since = joined[r.id] ? `dabei seit ${new Date(joined[r.id]).toLocaleDateString("de-DE", { day: "numeric", month: "short" })}` : "";
+    const seen = r.last ? `zuletzt ${ago(r.last)}` : "noch nichts eingetragen";
+    return `<div class="member${r.id === uid ? " me" : ""}">
+      <div class="av" style="background:${colorOf(r.id)}">${esc(initials(nameOf(r.id)))}${r.activeToday ? '<span class="dot"></span>' : ""}</div>
+      <div class="txt"><div class="nm">${esc(nameOf(r.id))}${r.id === uid ? " (du)" : ""}</div><div class="sub">${esc(seen)}${since ? " · " + esc(since) : ""}</div></div>
+      <div class="stats num"><b>${r.todayDrinks}</b> heute<br>${r.total} gesamt</div>
+    </div>`;
+  }).join("");
+}
+function renderAll(fresh) { renderToday(); renderBoard(); renderFeed(fresh); renderMembers(); renderMe(); }
 
 // ---------- Toast ----------
 let undoId = null, toastTimer = null;
@@ -474,7 +517,7 @@ function addEntry(name, k, ml, abv, kcal) {
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
 }
 function removeEntry(id) { if (group) remove(ref(rtdb, `groups/${group}/entries/${id}`)).catch(writeError); }
-function saveNick(n) { if (group && uid) set(ref(rtdb, `groups/${group}/members/${uid}`), { nick: n, joinedAt: Date.now() }).catch(writeError); }
+function saveNick(n) { if (group && uid) set(ref(rtdb, `groups/${group}/members/${uid}`), { nick: n, joinedAt: joined[uid] || Date.now() }).catch(writeError); }
 
 // ---------- Events ----------
 $("presets").addEventListener("click", (ev) => {
@@ -504,7 +547,7 @@ segment("periodSeg", "p", (v) => (period = v));
 segment("metricSeg", "m", (v) => (metric = v));
 
 function showView(v) {
-  ["add", "board", "feed"].forEach((x) => ($("v-" + x).hidden = x !== v));
+  ["add", "board", "feed", "members"].forEach((x) => ($("v-" + x).hidden = x !== v));
   document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
   store.set("pl-tab", v);
 }
@@ -527,6 +570,7 @@ $("shareBtn").onclick = async () => {
   try { await navigator.clipboard.writeText(text); toast("Einladung kopiert – jetzt in WhatsApp einfügen"); }
   catch (_) { toast("Kopieren ging nicht – Link und Code bitte abschreiben"); }
 };
+$("inviteBtn").onclick = () => $("shareBtn").onclick();
 $("leaveBtn").onclick = () => { stopListening(); store.del("pl-code"); code = null; group = null; entries = []; members = {}; $("sheet").hidden = true; showJoin(); };
 
 // Installations-Hinweis
@@ -575,8 +619,8 @@ async function enterGroup(isNewJoin) {
   const dbError = (e) => { console.error(e); clearTimeout(timer); setStatus("<strong>Kein Zugriff auf die Datenbank.</strong> Sind die Regeln veröffentlicht?"); };
 
   unsubs.push(onValue(ref(rtdb, `groups/${group}/members`), (snap) => {
-    const m = {}; snap.forEach((d) => { const v = d.val(); if (v && typeof v.nick === "string") m[d.key] = v.nick; });
-    members = m;
+    const m = {}, j = {}; snap.forEach((d) => { const v = d.val(); if (v && typeof v.nick === "string") { m[d.key] = v.nick; if (typeof v.joinedAt === "number") j[d.key] = v.joinedAt; } });
+    members = m; joined = j;
     if (!members[uid] && nick) saveNick(nick);
     renderAll();
   }, dbError));
